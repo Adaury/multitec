@@ -11,7 +11,16 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // laravel/boost (29-dic, solo desarrollo): lo usa Claude Code por consola («php artisan boost:mcp»). En la web registraría
+        // POST /_boost/browser-logs sin CSRF, abierta a quien entre por el túnel. Se apaga aquí y no en config/ porque «config:cache»
+        // congelaría el valor de la consola. Tinker queda fuera: ejecuta PHP contra la base real.
+        if (! $this->app->runningInConsole()) {
+            config(['boost.enabled' => false, 'boost.browser_logs_watcher' => false]);
+        }
+        config(['boost.mcp.tools.exclude' => array_values(array_unique(array_merge(
+            (array) config('boost.mcp.tools.exclude', []),
+            [\Laravel\Boost\Mcp\Tools\Tinker::class],
+        )))]);
     }
 
     /**
